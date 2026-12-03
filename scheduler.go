@@ -55,7 +55,7 @@ func NewScheduler(r RedisConnOpt, opts *SchedulerOpts) *Scheduler {
 
 	redisClient, ok := r.MakeRedisClient().(redis.UniversalClient)
 	if !ok {
-		panic(fmt.Sprintf("asynq: unsupported RedisConnOpt type %T", r))
+		panic(fmt.Sprintf("river: unsupported RedisConnOpt type %T", r))
 	}
 
 	rdb := rdb.NewRDB(redisClient)
@@ -68,7 +68,7 @@ func NewScheduler(r RedisConnOpt, opts *SchedulerOpts) *Scheduler {
 
 // NewSchedulerFromRedisClient returns a new instance of Scheduler given a redis.UniversalClient
 // The parameter opts is optional, defaults will be used if opts is set to nil.
-// Warning: The underlying redis connection pool will not be closed by Asynq, you are responsible for closing it.
+// Warning: The underlying redis connection pool will not be closed by River, you are responsible for closing it.
 func NewSchedulerFromRedisClient(c redis.UniversalClient, opts *SchedulerOpts) *Scheduler {
 	scheduler := newScheduler(opts)
 
@@ -236,7 +236,7 @@ func (s *Scheduler) Unregister(entryID string) error {
 	defer s.mu.Unlock()
 	cronID, ok := s.idmap[entryID]
 	if !ok {
-		return fmt.Errorf("asynq: no scheduler entry found")
+		return fmt.Errorf("river: no scheduler entry found")
 	}
 	delete(s.idmap, entryID)
 	s.cron.Remove(cronID)
@@ -275,9 +275,9 @@ func (s *Scheduler) start() error {
 	defer s.state.mu.Unlock()
 	switch s.state.value {
 	case srvStateActive:
-		return fmt.Errorf("asynq: the scheduler is already running")
+		return fmt.Errorf("river: the scheduler is already running")
 	case srvStateClosed:
-		return fmt.Errorf("asynq: the scheduler has already been stopped")
+		return fmt.Errorf("river: the scheduler has already been stopped")
 	}
 	s.state.value = srvStateActive
 	return nil

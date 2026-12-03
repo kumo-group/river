@@ -85,8 +85,8 @@ func (r *RDB) runScriptWithErrorCode(ctx context.Context, op errors.Op, script *
 // enqueueCmd enqueues a given task message.
 //
 // Input:
-// KEYS[1] -> asynq:{<qname>}:t:<task_id>
-// KEYS[2] -> asynq:{<qname>}:pending
+// KEYS[1] -> river:{<qname>}:t:<task_id>
+// KEYS[2] -> river:{<qname>}:pending
 // --
 // ARGV[1] -> task message data
 // ARGV[2] -> task ID
@@ -254,8 +254,8 @@ func (r *RDB) BatchEnqueue(ctx context.Context, items []base.BatchEnqueueItem) (
 // enqueueUniqueCmd enqueues the task message if the task is unique.
 //
 // KEYS[1] -> unique key
-// KEYS[2] -> asynq:{<qname>}:t:<taskid>
-// KEYS[3] -> asynq:{<qname>}:pending
+// KEYS[2] -> river:{<qname>}:t:<taskid>
+// KEYS[3] -> river:{<qname>}:pending
 // --
 // ARGV[1] -> task ID
 // ARGV[2] -> uniqueness lock TTL
@@ -322,10 +322,10 @@ func (r *RDB) EnqueueUnique(ctx context.Context, msg *base.TaskMessage, ttl time
 }
 
 // Input:
-// KEYS[1] -> asynq:{<qname>}:pending
-// KEYS[2] -> asynq:{<qname>}:paused
-// KEYS[3] -> asynq:{<qname>}:active
-// KEYS[4] -> asynq:{<qname>}:lease
+// KEYS[1] -> river:{<qname>}:pending
+// KEYS[2] -> river:{<qname>}:paused
+// KEYS[3] -> river:{<qname>}:active
+// KEYS[4] -> river:{<qname>}:lease
 // --
 // ARGV[1] -> initial lease expiration Unix time
 // ARGV[2] -> task key prefix
@@ -385,11 +385,11 @@ func (r *RDB) Dequeue(qnames ...string) (msg *base.TaskMessage, leaseExpirationT
 	return nil, time.Time{}, errors.E(op, errors.NotFound, errors.ErrNoProcessableTask)
 }
 
-// KEYS[1] -> asynq:{<qname>}:active
-// KEYS[2] -> asynq:{<qname>}:lease
-// KEYS[3] -> asynq:{<qname>}:t:<task_id>
-// KEYS[4] -> asynq:{<qname>}:processed:<yyyy-mm-dd>
-// KEYS[5] -> asynq:{<qname>}:processed
+// KEYS[1] -> river:{<qname>}:active
+// KEYS[2] -> river:{<qname>}:lease
+// KEYS[3] -> river:{<qname>}:t:<task_id>
+// KEYS[4] -> river:{<qname>}:processed:<yyyy-mm-dd>
+// KEYS[5] -> river:{<qname>}:processed
 // -------
 // ARGV[1] -> task ID
 // ARGV[2] -> stats expiration timestamp
@@ -417,11 +417,11 @@ end
 return redis.status_reply("OK")
 `)
 
-// KEYS[1] -> asynq:{<qname>}:active
-// KEYS[2] -> asynq:{<qname>}:lease
-// KEYS[3] -> asynq:{<qname>}:t:<task_id>
-// KEYS[4] -> asynq:{<qname>}:processed:<yyyy-mm-dd>
-// KEYS[5] -> asynq:{<qname>}:processed
+// KEYS[1] -> river:{<qname>}:active
+// KEYS[2] -> river:{<qname>}:lease
+// KEYS[3] -> river:{<qname>}:t:<task_id>
+// KEYS[4] -> river:{<qname>}:processed:<yyyy-mm-dd>
+// KEYS[5] -> river:{<qname>}:processed
 // KEYS[6] -> unique key
 // -------
 // ARGV[1] -> task ID
@@ -479,12 +479,12 @@ func (r *RDB) Done(ctx context.Context, msg *base.TaskMessage) error {
 	return r.runScript(ctx, op, doneCmd, keys, argv...)
 }
 
-// KEYS[1] -> asynq:{<qname>}:active
-// KEYS[2] -> asynq:{<qname>}:lease
-// KEYS[3] -> asynq:{<qname>}:completed
-// KEYS[4] -> asynq:{<qname>}:t:<task_id>
-// KEYS[5] -> asynq:{<qname>}:processed:<yyyy-mm-dd>
-// KEYS[6] -> asynq:{<qname>}:processed
+// KEYS[1] -> river:{<qname>}:active
+// KEYS[2] -> river:{<qname>}:lease
+// KEYS[3] -> river:{<qname>}:completed
+// KEYS[4] -> river:{<qname>}:t:<task_id>
+// KEYS[5] -> river:{<qname>}:processed:<yyyy-mm-dd>
+// KEYS[6] -> river:{<qname>}:processed
 //
 // ARGV[1] -> task ID
 // ARGV[2] -> stats expiration timestamp
@@ -515,13 +515,13 @@ end
 return redis.status_reply("OK")
 `)
 
-// KEYS[1] -> asynq:{<qname>}:active
-// KEYS[2] -> asynq:{<qname>}:lease
-// KEYS[3] -> asynq:{<qname>}:completed
-// KEYS[4] -> asynq:{<qname>}:t:<task_id>
-// KEYS[5] -> asynq:{<qname>}:processed:<yyyy-mm-dd>
-// KEYS[6] -> asynq:{<qname>}:processed
-// KEYS[7] -> asynq:{<qname>}:unique:{<checksum>}
+// KEYS[1] -> river:{<qname>}:active
+// KEYS[2] -> river:{<qname>}:lease
+// KEYS[3] -> river:{<qname>}:completed
+// KEYS[4] -> river:{<qname>}:t:<task_id>
+// KEYS[5] -> river:{<qname>}:processed:<yyyy-mm-dd>
+// KEYS[6] -> river:{<qname>}:processed
+// KEYS[7] -> river:{<qname>}:unique:{<checksum>}
 //
 // ARGV[1] -> task ID
 // ARGV[2] -> stats expiration timestamp
@@ -589,10 +589,10 @@ func (r *RDB) MarkAsComplete(ctx context.Context, msg *base.TaskMessage) error {
 	return r.runScript(ctx, op, markAsCompleteCmd, keys, argv...)
 }
 
-// KEYS[1] -> asynq:{<qname>}:active
-// KEYS[2] -> asynq:{<qname>}:lease
-// KEYS[3] -> asynq:{<qname>}:pending
-// KEYS[4] -> asynq:{<qname>}:t:<task_id>
+// KEYS[1] -> river:{<qname>}:active
+// KEYS[2] -> river:{<qname>}:lease
+// KEYS[3] -> river:{<qname>}:pending
+// KEYS[4] -> river:{<qname>}:t:<task_id>
 // ARGV[1] -> task ID
 // Note: Use RPUSH to push to the head of the queue.
 var requeueCmd = redis.NewScript(`
@@ -618,9 +618,9 @@ func (r *RDB) Requeue(ctx context.Context, msg *base.TaskMessage) error {
 	return r.runScript(ctx, op, requeueCmd, keys, msg.ID)
 }
 
-// KEYS[1] -> asynq:{<qname>}:t:<task_id>
-// KEYS[2] -> asynq:{<qname>}:g:<group_key>
-// KEYS[3] -> asynq:{<qname>}:groups
+// KEYS[1] -> river:{<qname>}:t:<task_id>
+// KEYS[2] -> river:{<qname>}:g:<group_key>
+// KEYS[3] -> river:{<qname>}:groups
 // -------
 // ARGV[1] -> task message data
 // ARGV[2] -> task ID
@@ -676,9 +676,9 @@ func (r *RDB) AddToGroup(ctx context.Context, msg *base.TaskMessage, groupKey st
 	return nil
 }
 
-// KEYS[1] -> asynq:{<qname>}:t:<task_id>
-// KEYS[2] -> asynq:{<qname>}:g:<group_key>
-// KEYS[3] -> asynq:{<qname>}:groups
+// KEYS[1] -> river:{<qname>}:t:<task_id>
+// KEYS[2] -> river:{<qname>}:g:<group_key>
+// KEYS[3] -> river:{<qname>}:groups
 // KEYS[4] -> unique key
 // -------
 // ARGV[1] -> task message data
@@ -746,8 +746,8 @@ func (r *RDB) AddToGroupUnique(ctx context.Context, msg *base.TaskMessage, group
 	return nil
 }
 
-// KEYS[1] -> asynq:{<qname>}:t:<task_id>
-// KEYS[2] -> asynq:{<qname>}:scheduled
+// KEYS[1] -> river:{<qname>}:t:<task_id>
+// KEYS[2] -> river:{<qname>}:scheduled
 // -------
 // ARGV[1] -> task message data
 // ARGV[2] -> process_at time in Unix time
@@ -800,8 +800,8 @@ func (r *RDB) Schedule(ctx context.Context, msg *base.TaskMessage, processAt tim
 }
 
 // KEYS[1] -> unique key
-// KEYS[2] -> asynq:{<qname>}:t:<task_id>
-// KEYS[3] -> asynq:{<qname>}:scheduled
+// KEYS[2] -> river:{<qname>}:t:<task_id>
+// KEYS[3] -> river:{<qname>}:scheduled
 // -------
 // ARGV[1] -> task ID
 // ARGV[2] -> uniqueness lock TTL
@@ -866,14 +866,14 @@ func (r *RDB) ScheduleUnique(ctx context.Context, msg *base.TaskMessage, process
 	return nil
 }
 
-// KEYS[1] -> asynq:{<qname>}:t:<task_id>
-// KEYS[2] -> asynq:{<qname>}:active
-// KEYS[3] -> asynq:{<qname>}:lease
-// KEYS[4] -> asynq:{<qname>}:retry
-// KEYS[5] -> asynq:{<qname>}:processed:<yyyy-mm-dd>
-// KEYS[6] -> asynq:{<qname>}:failed:<yyyy-mm-dd>
-// KEYS[7] -> asynq:{<qname>}:processed
-// KEYS[8] -> asynq:{<qname>}:failed
+// KEYS[1] -> river:{<qname>}:t:<task_id>
+// KEYS[2] -> river:{<qname>}:active
+// KEYS[3] -> river:{<qname>}:lease
+// KEYS[4] -> river:{<qname>}:retry
+// KEYS[5] -> river:{<qname>}:processed:<yyyy-mm-dd>
+// KEYS[6] -> river:{<qname>}:failed:<yyyy-mm-dd>
+// KEYS[7] -> river:{<qname>}:processed
+// KEYS[8] -> river:{<qname>}:failed
 // -------
 // ARGV[1] -> task ID
 // ARGV[2] -> updated base.TaskMessage value
@@ -953,15 +953,15 @@ const (
 	archivedExpirationInDays = 90    // number of days before an archived task gets deleted permanently
 )
 
-// KEYS[1] -> asynq:{<qname>}:t:<task_id>
-// KEYS[2] -> asynq:{<qname>}:active
-// KEYS[3] -> asynq:{<qname>}:lease
-// KEYS[4] -> asynq:{<qname>}:archived
-// KEYS[5] -> asynq:{<qname>}:processed:<yyyy-mm-dd>
-// KEYS[6] -> asynq:{<qname>}:failed:<yyyy-mm-dd>
-// KEYS[7] -> asynq:{<qname>}:processed
-// KEYS[8] -> asynq:{<qname>}:failed
-// KEYS[9] -> asynq:{<qname>}:t:
+// KEYS[1] -> river:{<qname>}:t:<task_id>
+// KEYS[2] -> river:{<qname>}:active
+// KEYS[3] -> river:{<qname>}:lease
+// KEYS[4] -> river:{<qname>}:archived
+// KEYS[5] -> river:{<qname>}:processed:<yyyy-mm-dd>
+// KEYS[6] -> river:{<qname>}:failed:<yyyy-mm-dd>
+// KEYS[7] -> river:{<qname>}:processed
+// KEYS[8] -> river:{<qname>}:failed
+// KEYS[9] -> river:{<qname>}:t:
 // -------
 // ARGV[1] -> task ID
 // ARGV[2] -> updated base.TaskMessage value
@@ -1062,8 +1062,8 @@ func (r *RDB) ForwardIfReady(qnames ...string) error {
 	return nil
 }
 
-// KEYS[1] -> source queue (e.g. asynq:{<qname>:scheduled or asynq:{<qname>}:retry})
-// KEYS[2] -> asynq:{<qname>}:pending
+// KEYS[1] -> source queue (e.g. river:{<qname>:scheduled or river:{<qname>}:retry})
+// KEYS[2] -> river:{<qname>}:pending
 // ARGV[1] -> current unix time in seconds
 // ARGV[2] -> task key prefix
 // ARGV[3] -> current unix time in nsec
@@ -1150,10 +1150,10 @@ func (r *RDB) ListGroups(qname string) ([]string, error) {
 // and put them in an aggregation set. Additionally, if the creation of aggregation set
 // empties the group, it will clear the group name from the all groups set.
 //
-// KEYS[1] -> asynq:{<qname>}:g:<gname>
-// KEYS[2] -> asynq:{<qname>}:g:<gname>:<aggregation_set_id>
-// KEYS[3] -> asynq:{<qname>}:aggregation_sets
-// KEYS[4] -> asynq:{<qname>}:groups
+// KEYS[1] -> river:{<qname>}:g:<gname>
+// KEYS[2] -> river:{<qname>}:g:<gname>:<aggregation_set_id>
+// KEYS[3] -> river:{<qname>}:aggregation_sets
+// KEYS[4] -> river:{<qname>}:groups
 // -------
 // ARGV[1] -> max group size
 // ARGV[2] -> max group delay in unix time
@@ -1267,7 +1267,7 @@ func (r *RDB) AggregationCheck(qname, gname string, t time.Time, gracePeriod, ma
 	}
 }
 
-// KEYS[1] -> asynq:{<qname>}:g:<gname>:<aggregation_set_id>
+// KEYS[1] -> river:{<qname>}:g:<gname>:<aggregation_set_id>
 // ------
 // ARGV[1] -> task key prefix
 //
@@ -1316,8 +1316,8 @@ func (r *RDB) ReadAggregationSet(qname, gname, setID string) ([]*base.TaskMessag
 	return msgs, time.Unix(int64(deadlineUnix), 0), nil
 }
 
-// KEYS[1] -> asynq:{<qname>}:g:<gname>:<aggregation_set_id>
-// KEYS[2] -> asynq:{<qname>}:aggregation_sets
+// KEYS[1] -> river:{<qname>}:g:<gname>:<aggregation_set_id>
+// KEYS[2] -> river:{<qname>}:aggregation_sets
 // -------
 // ARGV[1] -> task key prefix
 //
@@ -1347,7 +1347,7 @@ func (r *RDB) DeleteAggregationSet(ctx context.Context, qname, gname, setID stri
 	return r.runScript(ctx, op, deleteAggregationSetCmd, keys, base.TaskKeyPrefix(qname))
 }
 
-// KEYS[1] -> asynq:{<qname>}:aggregation_sets
+// KEYS[1] -> river:{<qname>}:aggregation_sets
 // -------
 // ARGV[1] -> current time in unix time
 var reclaimStateAggregationSetsCmd = redis.NewScript(`
@@ -1373,7 +1373,7 @@ func (r *RDB) ReclaimStaleAggregationSets(qname string) error {
 		[]string{base.AllAggregationSets(qname)}, r.clock.Now().Unix())
 }
 
-// KEYS[1] -> asynq:{<qname>}:completed
+// KEYS[1] -> river:{<qname>}:completed
 // ARGV[1] -> current time in unix time
 // ARGV[2] -> task key prefix
 // ARGV[3] -> batch size (i.e. maximum number of tasks to delete)
@@ -1422,7 +1422,7 @@ func (r *RDB) deleteExpiredCompletedTasks(qname string, batchSize int) (int64, e
 	return n, nil
 }
 
-// KEYS[1] -> asynq:{<qname>}:lease
+// KEYS[1] -> river:{<qname>}:lease
 // ARGV[1] -> cutoff in unix time
 // ARGV[2] -> task key prefix
 var listLeaseExpiredCmd = redis.NewScript(`
@@ -1481,8 +1481,8 @@ func (r *RDB) ExtendLease(qname string, ids ...string) (expirationTime time.Time
 	return expireAt, nil
 }
 
-// KEYS[1]  -> asynq:servers:{<host:pid:sid>}
-// KEYS[2]  -> asynq:workers:{<host:pid:sid>}
+// KEYS[1]  -> river:servers:{<host:pid:sid>}
+// KEYS[2]  -> river:workers:{<host:pid:sid>}
 // ARGV[1]  -> TTL in seconds
 // ARGV[2]  -> server info
 // ARGV[3:] -> alternate key-value pair of (worker id, worker data)
@@ -1525,8 +1525,8 @@ func (r *RDB) WriteServerState(info *base.ServerInfo, workers []*base.WorkerInfo
 	return r.runScript(ctx, op, writeServerStateCmd, []string{skey, wkey}, args...)
 }
 
-// KEYS[1] -> asynq:servers:{<host:pid:sid>}
-// KEYS[2] -> asynq:workers:{<host:pid:sid>}
+// KEYS[1] -> river:servers:{<host:pid:sid>}
+// KEYS[2] -> river:workers:{<host:pid:sid>}
 var clearServerStateCmd = redis.NewScript(`
 redis.call("DEL", KEYS[1])
 redis.call("DEL", KEYS[2])
@@ -1547,7 +1547,7 @@ func (r *RDB) ClearServerState(host string, pid int, serverID string) error {
 	return r.runScript(ctx, op, clearServerStateCmd, []string{skey, wkey})
 }
 
-// KEYS[1]  -> asynq:schedulers:{<schedulerID>}
+// KEYS[1]  -> river:schedulers:{<schedulerID>}
 // ARGV[1]  -> TTL in seconds
 // ARGV[2:] -> scheduler entries
 var writeSchedulerEntriesCmd = redis.NewScript(`
@@ -1617,7 +1617,7 @@ func (r *RDB) PublishCancelation(id string) error {
 	return nil
 }
 
-// KEYS[1] -> asynq:scheduler_history:<entryID>
+// KEYS[1] -> river:scheduler_history:<entryID>
 // ARGV[1] -> enqueued_at timestamp
 // ARGV[2] -> serialized SchedulerEnqueueEvent data
 // ARGV[3] -> max number of events to be persisted

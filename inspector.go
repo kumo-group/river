@@ -38,7 +38,7 @@ func NewInspector(r RedisConnOpt) *Inspector {
 }
 
 // NewInspectorFromRedisClient returns a new instance of Inspector given a redis.UniversalClient
-// Warning: The underlying redis connection pool will not be closed by Asynq, you are responsible for closing it.
+// Warning: The underlying redis connection pool will not be closed by River, you are responsible for closing it.
 func NewInspectorFromRedisClient(c redis.UniversalClient) *Inspector {
 	return &Inspector{
 		rdb:              rdb.NewRDB(c),
@@ -49,7 +49,7 @@ func NewInspectorFromRedisClient(c redis.UniversalClient) *Inspector {
 // Close closes the connection with redis.
 func (i *Inspector) Close() error {
 	if i.sharedConnection {
-		return fmt.Errorf("redis connection is shared so the Inspector can't be closed through asynq")
+		return fmt.Errorf("redis connection is shared so the Inspector can't be closed through river")
 	}
 	return i.rdb.Close()
 }
@@ -221,7 +221,7 @@ var (
 // indicates that the queue does not exist. Otherwise it returns err unchanged.
 func convertQueueNotFoundError(err error) error {
 	if errors.IsQueueNotFound(err) {
-		return fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return fmt.Errorf("river: %w", ErrQueueNotFound)
 	}
 	return err
 }
@@ -255,11 +255,11 @@ func (i *Inspector) GetTaskInfo(queue, id string) (*TaskInfo, error) {
 	info, err := i.rdb.GetTaskInfo(queue, id)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return nil, fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return nil, fmt.Errorf("river: %w", ErrQueueNotFound)
 	case errors.IsTaskNotFound(err):
-		return nil, fmt.Errorf("asynq: %w", ErrTaskNotFound)
+		return nil, fmt.Errorf("river: %w", ErrTaskNotFound)
 	case err != nil:
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	return newTaskInfo(info.Message, info.State, info.NextProcessAt, info.Result), nil
 }
@@ -330,16 +330,16 @@ func Page(n int) ListOption {
 // By default, it retrieves the first 30 tasks.
 func (i *Inspector) ListPendingTasks(queue string, opts ...ListOption) ([]*TaskInfo, error) {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	opt := composeListOptions(opts...)
 	pgn := rdb.Pagination{Size: opt.pageSize, Page: opt.pageNum - 1}
 	infos, err := i.rdb.ListPending(queue, pgn)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return nil, fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return nil, fmt.Errorf("river: %w", ErrQueueNotFound)
 	case err != nil:
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	var tasks []*TaskInfo
 	for _, i := range infos {
@@ -358,20 +358,20 @@ func (i *Inspector) ListPendingTasks(queue string, opts ...ListOption) ([]*TaskI
 // By default, it retrieves the first 30 tasks.
 func (i *Inspector) ListActiveTasks(queue string, opts ...ListOption) ([]*TaskInfo, error) {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	opt := composeListOptions(opts...)
 	pgn := rdb.Pagination{Size: opt.pageSize, Page: opt.pageNum - 1}
 	infos, err := i.rdb.ListActive(queue, pgn)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return nil, fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return nil, fmt.Errorf("river: %w", ErrQueueNotFound)
 	case err != nil:
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	expired, err := i.rdb.ListLeaseExpired(time.Now(), queue)
 	if err != nil {
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	expiredSet := make(map[string]struct{}) // set of expired message IDs
 	for _, msg := range expired {
@@ -398,16 +398,16 @@ func (i *Inspector) ListActiveTasks(queue string, opts ...ListOption) ([]*TaskIn
 // By default, it retrieves the first 30 tasks.
 func (i *Inspector) ListAggregatingTasks(queue, group string, opts ...ListOption) ([]*TaskInfo, error) {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	opt := composeListOptions(opts...)
 	pgn := rdb.Pagination{Size: opt.pageSize, Page: opt.pageNum - 1}
 	infos, err := i.rdb.ListAggregating(queue, group, pgn)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return nil, fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return nil, fmt.Errorf("river: %w", ErrQueueNotFound)
 	case err != nil:
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	var tasks []*TaskInfo
 	for _, i := range infos {
@@ -427,16 +427,16 @@ func (i *Inspector) ListAggregatingTasks(queue, group string, opts ...ListOption
 // By default, it retrieves the first 30 tasks.
 func (i *Inspector) ListScheduledTasks(queue string, opts ...ListOption) ([]*TaskInfo, error) {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	opt := composeListOptions(opts...)
 	pgn := rdb.Pagination{Size: opt.pageSize, Page: opt.pageNum - 1}
 	infos, err := i.rdb.ListScheduled(queue, pgn)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return nil, fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return nil, fmt.Errorf("river: %w", ErrQueueNotFound)
 	case err != nil:
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	var tasks []*TaskInfo
 	for _, i := range infos {
@@ -456,16 +456,16 @@ func (i *Inspector) ListScheduledTasks(queue string, opts ...ListOption) ([]*Tas
 // By default, it retrieves the first 30 tasks.
 func (i *Inspector) ListRetryTasks(queue string, opts ...ListOption) ([]*TaskInfo, error) {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	opt := composeListOptions(opts...)
 	pgn := rdb.Pagination{Size: opt.pageSize, Page: opt.pageNum - 1}
 	infos, err := i.rdb.ListRetry(queue, pgn)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return nil, fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return nil, fmt.Errorf("river: %w", ErrQueueNotFound)
 	case err != nil:
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	var tasks []*TaskInfo
 	for _, i := range infos {
@@ -485,16 +485,16 @@ func (i *Inspector) ListRetryTasks(queue string, opts ...ListOption) ([]*TaskInf
 // By default, it retrieves the first 30 tasks.
 func (i *Inspector) ListArchivedTasks(queue string, opts ...ListOption) ([]*TaskInfo, error) {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	opt := composeListOptions(opts...)
 	pgn := rdb.Pagination{Size: opt.pageSize, Page: opt.pageNum - 1}
 	infos, err := i.rdb.ListArchived(queue, pgn)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return nil, fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return nil, fmt.Errorf("river: %w", ErrQueueNotFound)
 	case err != nil:
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	var tasks []*TaskInfo
 	for _, i := range infos {
@@ -514,16 +514,16 @@ func (i *Inspector) ListArchivedTasks(queue string, opts ...ListOption) ([]*Task
 // By default, it retrieves the first 30 tasks.
 func (i *Inspector) ListCompletedTasks(queue string, opts ...ListOption) ([]*TaskInfo, error) {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	opt := composeListOptions(opts...)
 	pgn := rdb.Pagination{Size: opt.pageSize, Page: opt.pageNum - 1}
 	infos, err := i.rdb.ListCompleted(queue, pgn)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return nil, fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return nil, fmt.Errorf("river: %w", ErrQueueNotFound)
 	case err != nil:
-		return nil, fmt.Errorf("asynq: %w", err)
+		return nil, fmt.Errorf("river: %w", err)
 	}
 	var tasks []*TaskInfo
 	for _, i := range infos {
@@ -606,16 +606,16 @@ func (i *Inspector) DeleteAllAggregatingTasks(queue, group string) (int, error) 
 // If the task is not in scheduled state, it returns a non-nil error.
 func (i *Inspector) UpdateTaskPayload(queue, id string, payload []byte) error {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return fmt.Errorf("asynq: %v", err)
+		return fmt.Errorf("river: %v", err)
 	}
 	err := i.rdb.UpdateTaskPayload(queue, id, payload)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return fmt.Errorf("river: %w", ErrQueueNotFound)
 	case errors.IsTaskNotFound(err):
-		return fmt.Errorf("asynq: %w", ErrTaskNotFound)
+		return fmt.Errorf("river: %w", ErrTaskNotFound)
 	case err != nil:
-		return fmt.Errorf("asynq: %v", err)
+		return fmt.Errorf("river: %v", err)
 	}
 	return nil
 
@@ -630,16 +630,16 @@ func (i *Inspector) UpdateTaskPayload(queue, id string, payload []byte) error {
 // If the task is in active state, it returns a non-nil error.
 func (i *Inspector) DeleteTask(queue, id string) error {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return fmt.Errorf("asynq: %w", err)
+		return fmt.Errorf("river: %w", err)
 	}
 	err := i.rdb.DeleteTask(queue, id)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return fmt.Errorf("river: %w", ErrQueueNotFound)
 	case errors.IsTaskNotFound(err):
-		return fmt.Errorf("asynq: %w", ErrTaskNotFound)
+		return fmt.Errorf("river: %w", ErrTaskNotFound)
 	case err != nil:
-		return fmt.Errorf("asynq: %w", err)
+		return fmt.Errorf("river: %w", err)
 	}
 	return nil
 
@@ -694,16 +694,16 @@ func (i *Inspector) RunAllAggregatingTasks(queue, group string) (int, error) {
 // If the task is in pending or active state, it returns a non-nil error.
 func (i *Inspector) RunTask(queue, id string) error {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return fmt.Errorf("asynq: %w", err)
+		return fmt.Errorf("river: %w", err)
 	}
 	err := i.rdb.RunTask(queue, id)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return fmt.Errorf("river: %w", ErrQueueNotFound)
 	case errors.IsTaskNotFound(err):
-		return fmt.Errorf("asynq: %w", ErrTaskNotFound)
+		return fmt.Errorf("river: %w", ErrTaskNotFound)
 	case err != nil:
-		return fmt.Errorf("asynq: %w", err)
+		return fmt.Errorf("river: %w", err)
 	}
 	return nil
 }
@@ -757,16 +757,16 @@ func (i *Inspector) ArchiveAllAggregatingTasks(queue, group string) (int, error)
 // If the task is in already archived, it returns a non-nil error.
 func (i *Inspector) ArchiveTask(queue, id string) error {
 	if err := base.ValidateQueueName(queue); err != nil {
-		return fmt.Errorf("asynq: err")
+		return fmt.Errorf("river: err")
 	}
 	err := i.rdb.ArchiveTask(queue, id)
 	switch {
 	case errors.IsQueueNotFound(err):
-		return fmt.Errorf("asynq: %w", ErrQueueNotFound)
+		return fmt.Errorf("river: %w", ErrQueueNotFound)
 	case errors.IsTaskNotFound(err):
-		return fmt.Errorf("asynq: %w", ErrTaskNotFound)
+		return fmt.Errorf("river: %w", ErrTaskNotFound)
 	case err != nil:
-		return fmt.Errorf("asynq: %w", err)
+		return fmt.Errorf("river: %w", err)
 	}
 	return nil
 }

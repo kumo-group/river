@@ -7,7 +7,7 @@ package river
 import (
 	"context"
 
-	asynqcontext "github.com/kumo-group/river/internal/context"
+	rivercontext "github.com/kumo-group/river/internal/context"
 )
 
 // GetTaskID extracts a task ID from a context, if any.
@@ -15,7 +15,7 @@ import (
 // ID of a task is guaranteed to be unique.
 // ID of a task doesn't change if the task is being retried.
 func GetTaskID(ctx context.Context) (id string, ok bool) {
-	return asynqcontext.GetTaskID(ctx)
+	return rivercontext.GetTaskID(ctx)
 }
 
 // GetRetryCount extracts retry count from a context, if any.
@@ -23,7 +23,7 @@ func GetTaskID(ctx context.Context) (id string, ok bool) {
 // Return value n indicates the number of times associated task has been
 // retried so far.
 func GetRetryCount(ctx context.Context) (n int, ok bool) {
-	return asynqcontext.GetRetryCount(ctx)
+	return rivercontext.GetRetryCount(ctx)
 }
 
 // GetMaxRetry extracts maximum retry from a context, if any.
@@ -31,12 +31,12 @@ func GetRetryCount(ctx context.Context) (n int, ok bool) {
 // Return value n indicates the maximum number of times the associated task
 // can be retried if ProcessTask returns a non-nil error.
 func GetMaxRetry(ctx context.Context) (n int, ok bool) {
-	return asynqcontext.GetMaxRetry(ctx)
+	return rivercontext.GetMaxRetry(ctx)
 }
 
 // GetQueueName extracts queue name from a context, if any.
 //
 // Return value queue indicates which queue the task was pulled from.
 func GetQueueName(ctx context.Context) (queue string, ok bool) {
-	return asynqcontext.GetQueueName(ctx)
+	return rivercontext.GetQueueName(ctx)
 }

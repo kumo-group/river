@@ -79,7 +79,7 @@ func (r *recoverer) start(wg *sync.WaitGroup) {
 
 // ErrLeaseExpired error indicates that the task failed because the worker working on the task
 // could not extend its lease due to missing heartbeats. The worker may have crashed or got cutoff from the network.
-var ErrLeaseExpired = errors.New("asynq: task lease expired")
+var ErrLeaseExpired = errors.New("river: task lease expired")
 
 func (r *recoverer) recover() {
 	r.recoverLeaseExpiredTasks()

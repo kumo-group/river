@@ -12,17 +12,17 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/hibiken/asynq"
+	"github.com/kumo-group/river"
 	"golang.org/x/sys/unix"
 )
 
 func ExampleServer_Run() {
-	srv := asynq.NewServer(
-		asynq.RedisClientOpt{Addr: ":6379"},
-		asynq.Config{Concurrency: 20},
+	srv := river.NewServer(
+		river.RedisClientOpt{Addr: ":6379"},
+		river.Config{Concurrency: 20},
 	)
 
-	h := asynq.NewServeMux()
+	h := river.NewServeMux()
 	// ... Register handlers
 
 	// Run blocks and waits for os signal to terminate the program.
@@ -32,12 +32,12 @@ func ExampleServer_Run() {
 }
 
 func ExampleServer_Shutdown() {
-	srv := asynq.NewServer(
-		asynq.RedisClientOpt{Addr: ":6379"},
-		asynq.Config{Concurrency: 20},
+	srv := river.NewServer(
+		river.RedisClientOpt{Addr: ":6379"},
+		river.Config{Concurrency: 20},
 	)
 
-	h := asynq.NewServeMux()
+	h := river.NewServeMux()
 	// ... Register handlers
 
 	if err := srv.Start(h); err != nil {
@@ -52,12 +52,12 @@ func ExampleServer_Shutdown() {
 }
 
 func ExampleServer_Stop() {
-	srv := asynq.NewServer(
-		asynq.RedisClientOpt{Addr: ":6379"},
-		asynq.Config{Concurrency: 20},
+	srv := river.NewServer(
+		river.RedisClientOpt{Addr: ":6379"},
+		river.Config{Concurrency: 20},
 	)
 
-	h := asynq.NewServeMux()
+	h := river.NewServeMux()
 	// ... Register handlers
 
 	if err := srv.Start(h); err != nil {
@@ -81,15 +81,15 @@ func ExampleServer_Stop() {
 }
 
 func ExampleScheduler() {
-	scheduler := asynq.NewScheduler(
-		asynq.RedisClientOpt{Addr: ":6379"},
-		&asynq.SchedulerOpts{Location: time.Local},
+	scheduler := river.NewScheduler(
+		river.RedisClientOpt{Addr: ":6379"},
+		&river.SchedulerOpts{Location: time.Local},
 	)
 
-	if _, err := scheduler.Register("* * * * *", asynq.NewTask("task1", nil)); err != nil {
+	if _, err := scheduler.Register("* * * * *", river.NewTask("task1", nil)); err != nil {
 		log.Fatal(err)
 	}
-	if _, err := scheduler.Register("@every 30s", asynq.NewTask("task2", nil)); err != nil {
+	if _, err := scheduler.Register("@every 30s", river.NewTask("task2", nil)); err != nil {
 		log.Fatal(err)
 	}
 
@@ -100,11 +100,11 @@ func ExampleScheduler() {
 }
 
 func ExampleParseRedisURI() {
-	rconn, err := asynq.ParseRedisURI("redis://localhost:6379/10")
+	rconn, err := river.ParseRedisURI("redis://localhost:6379/10")
 	if err != nil {
 		log.Fatal(err)
 	}
-	r, ok := rconn.(asynq.RedisClientOpt)
+	r, ok := rconn.(river.RedisClientOpt)
 	if !ok {
 		log.Fatal("unexpected type")
 	}
@@ -117,7 +117,7 @@ func ExampleParseRedisURI() {
 
 func ExampleResultWriter() {
 	// ResultWriter is only accessible in Handler.
-	h := func(ctx context.Context, task *asynq.Task) error {
+	h := func(ctx context.Context, task *river.Task) error {
 		// .. do task processing work
 
 		res := []byte("task result data")

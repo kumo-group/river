@@ -36,7 +36,7 @@ type Client struct {
 func NewClient(r RedisConnOpt) *Client {
 	redisClient, ok := r.MakeRedisClient().(redis.UniversalClient)
 	if !ok {
-		panic(fmt.Sprintf("asynq: unsupported RedisConnOpt type %T", r))
+		panic(fmt.Sprintf("river: unsupported RedisConnOpt type %T", r))
 	}
 	client := NewClientFromRedisClient(redisClient)
 	client.sharedConnection = false
@@ -44,7 +44,7 @@ func NewClient(r RedisConnOpt) *Client {
 }
 
 // NewClientFromRedisClient returns a new instance of Client given a redis.UniversalClient
-// Warning: The underlying redis connection pool will not be closed by Asynq, you are responsible for closing it.
+// Warning: The underlying redis connection pool will not be closed by River, you are responsible for closing it.
 func NewClientFromRedisClient(c redis.UniversalClient) *Client {
 	return &Client{broker: rdb.NewRDB(c), sharedConnection: true}
 }
@@ -349,7 +349,7 @@ var (
 // Close closes the connection with redis.
 func (c *Client) Close() error {
 	if c.sharedConnection {
-		return fmt.Errorf("redis connection is shared so the Client can't be closed through asynq")
+		return fmt.Errorf("redis connection is shared so the Client can't be closed through river")
 	}
 	return c.broker.Close()
 }

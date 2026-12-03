@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/kumo-group/river/internal/base"
-	asynqcontext "github.com/kumo-group/river/internal/context"
+	rivercontext "github.com/kumo-group/river/internal/context"
 	"github.com/kumo-group/river/internal/errors"
 	"github.com/kumo-group/river/internal/log"
 	"github.com/kumo-group/river/internal/timeutil"
@@ -202,7 +202,7 @@ func (p *processor) exec() {
 				<-p.sema // release token
 			}()
 
-			ctx, cancel := asynqcontext.New(p.baseCtxFn(), msg, deadline)
+			ctx, cancel := rivercontext.New(p.baseCtxFn(), msg, deadline)
 			p.cancelations.Add(msg.ID, cancel)
 			defer func() {
 				cancel()
@@ -523,7 +523,7 @@ func gcd(xs ...int) int {
 // computeDeadline returns the given task's deadline,
 func (p *processor) computeDeadline(msg *base.TaskMessage) time.Time {
 	if msg.Timeout == 0 && msg.Deadline == 0 {
-		p.logger.Errorf("asynq: internal error: both timeout and deadline are not set for the task message: %s", msg.ID)
+		p.logger.Errorf("river: internal error: both timeout and deadline are not set for the task message: %s", msg.ID)
 		return p.clock.Now().Add(defaultTimeout)
 	}
 	if msg.Timeout != 0 && msg.Deadline != 0 {
